@@ -1,0 +1,250 @@
+{
+  "name": "FREE Persist-First Webhook DLQ + Silent-Failure Heartbeat Guard",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "persist-first-ingress",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "dlq-webhook-in",
+      "name": "Webhook Ingress (Stripe / Shopify / WhatsApp)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Extract deterministic idempotency key + record ingress heartbeat timestamp\nconst item = $input.first().json;\nconst headers = item.headers || {};\nconst body = item.body || item;\nconst nowIso = new Date().toISOString();\n\nconst eventId =\n  body.id ||\n  body.event_id ||\n  headers['x-shopify-webhook-id'] ||\n  headers['stripe-signature']?.slice(0, 24) ||\n  body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.id ||\n  `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;\n\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seen_ids)) staticData.seen_ids = [];\nif (!Array.isArray(staticData.pending_dlq)) staticData.pending_dlq = [];\n\nconst isDuplicate = staticData.seen_ids.includes(eventId);\nstaticData.last_webhook_utc = nowIso;\nstaticData.total_received = (staticData.total_received || 0) + 1;\n\nif (!isDuplicate) {\n  staticData.seen_ids.push(eventId);\n  if (staticData.seen_ids.length > 500) staticData.seen_ids.shift();\n  staticData.pending_dlq.push({ event_id: eventId, received_at: nowIso, status: 'PERSISTED_PENDING' });\n}\n\nreturn [{\n  json: {\n    event_id: eventId,\n    is_duplicate: isDuplicate,\n    received_at: nowIso,\n    source_hint: headers['user-agent'] || 'unknown',\n    raw_payload: body\n  }\n}];"
+      },
+      "id": "dlq-envelope",
+      "name": "Persist-First Envelope & Dedup Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\": true, \"event_id\": {{ JSON.stringify($json.event_id) }}, \"duplicate\": {{ $json.is_duplicate }}, \"persisted_at\": {{ JSON.stringify($json.received_at) }}}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "dlq-fast-ack",
+      "name": "Acknowledge 200 OK Immediately (<200ms)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [700, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-not-dup",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dlq-dedup-if",
+      "name": "Skip Duplicate Retries?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Replace this node with your real Postgres/Redis/CRM/AI Agent sub-workflow!\n// Once downstream processing succeeds, mark event_id as completed in staticData ledger.\nconst evt = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\nif (Array.isArray(staticData.pending_dlq)) {\n  staticData.pending_dlq = staticData.pending_dlq.filter(x => x.event_id !== evt.event_id);\n}\nreturn [{ json: { ...evt, status: 'PROCESSED_OK', processed_at: new Date().toISOString() } }];"
+      },
+      "id": "dlq-process-ok",
+      "name": "Process Business Logic & Clear Pending DLQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 200]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "dlq-heartbeat-cron",
+      "name": "Silent-Failure Watchdog (Every 15 Min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Detects BOTH: (1) webhooks that never fired (silence > threshold) AND (2) stuck un-processed DLQ events\nconst MAX_SILENCE_MINUTES = 60; // Adjust to your expected peak traffic window\nconst MAX_STUCK_MINUTES = 10;\n\nconst staticData = $getWorkflowStaticData('global');\nconst nowMs = Date.now();\nconst lastUtc = staticData.last_webhook_utc || null;\nconst silenceMin = lastUtc ? Math.round((nowMs - Date.parse(lastUtc)) / 60000) : null;\n\nconst pending = Array.isArray(staticData.pending_dlq) ? staticData.pending_dlq : [];\nconst stuck = pending.filter(p => (nowMs - Date.parse(p.received_at)) > MAX_STUCK_MINUTES * 60000);\n\nconst alerts = [];\nif (silenceMin !== null && silenceMin > MAX_SILENCE_MINUTES) {\n  alerts.push(`SILENT_WEBHOOK: No webhook received for ${silenceMin} min (threshold ${MAX_SILENCE_MINUTES}m; last=${lastUtc}). Check upstream Stripe/Shopify/Meta endpoint or n8n ingress proxy!`);\n}\nif (stuck.length > 0) {\n  alerts.push(`STUCK_DLQ: ${stuck.length} persisted webhook event(s) failed downstream processing (> ${MAX_STUCK_MINUTES}m old): ${stuck.map(s => s.event_id).join(', ')}`);\n}\n\nreturn [{\n  json: {\n    alert_needed: alerts.length > 0,\n    checked_at: new Date(nowMs).toISOString(),\n    last_webhook_utc: lastUtc,\n    silence_minutes: silenceMin,\n    stuck_dlq_count: stuck.length,\n    stuck_events: stuck,\n    alert_message: alerts.length ? '[n8n Webhook Watchdog]\\n' + alerts.join('\\n') : 'HEALTHY'\n  }\n}];"
+      },
+      "id": "dlq-watchdog-code",
+      "name": "Evaluate Heartbeat Silence & Stuck DLQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 500]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-alert",
+              "leftValue": "={{ $json.alert_needed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dlq-alert-if",
+      "name": "Alert Needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 500]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://hooks.slack.com/services/REPLACE/ME/NOW' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": {{ JSON.stringify($json.alert_message) }}}",
+        "options": {}
+      },
+      "id": "dlq-ops-notify",
+      "name": "Send Ops Alert (Slack / Telegram / PagerDuty)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 500],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Webhook Ingress (Stripe / Shopify / WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "Persist-First Envelope & Dedup Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist-First Envelope & Dedup Guard": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge 200 OK Immediately (<200ms)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge 200 OK Immediately (<200ms)": {
+      "main": [
+        [
+          {
+            "node": "Skip Duplicate Retries?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Duplicate Retries?": {
+      "main": [
+        [
+          {
+            "node": "Process Business Logic & Clear Pending DLQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Silent-Failure Watchdog (Every 15 Min)": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Heartbeat Silence & Stuck DLQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Heartbeat Silence & Stuck DLQ": {
+      "main": [
+        [
+          {
+            "node": "Alert Needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Needed?": {
+      "main": [
+        [
+          {
+            "node": "Send Ops Alert (Slack / Telegram / PagerDuty)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "jintao-auto-c1-free-webhook-dlq-v1"
+  },
+  "tags": [
+    {
+      "name": "webhook-dlq"
+    },
+    {
+      "name": "reliability"
+    }
+  ]
+}
