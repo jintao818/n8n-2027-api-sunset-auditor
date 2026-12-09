@@ -27,18 +27,47 @@ Two drop-in, zero-upload n8n workflow templates + a 40-rule sample deprecation d
 3. Paste your exported workflow JSON into the input node (or connect your internal n8n API node) and click **Execute Workflow**.
 4. Review the structured risk table showing every affected node, sunset date, and replacement target.
 
-## Free Open-Source Edition vs. Full 2027 Migration Pack & Managed Rescue
+## Live Cloud MCP Server (Cursor, Claude Desktop & n8n · Pay-Per-Event)
 
-| Capability | Free Open-Source Repo (Here) | Full 2027 Migration Pack ($29 One-Time) | Done-For-You 48h Rescue Sprint ($249 Flat) |
-| :--- | :---: | :---: | :---: |
-| n8n Self-Auditor & Webhook DLQ JSONs | Included (MIT) | Included | Installed & Tested on Your Workflows |
-| Sunset & Pricing Rules Coverage | Top 40 Sample Rules | **Full 201 Rules / 27 Providers (JSON/CSV/SQLite)** | Full Multi-Vendor Audit |
-| Offline Browser Scanner + Python Batch CLI | — | **Included (Auto-Patch Safe Diff Generator)** | Executed for Up to 10 Production Workflows |
-| Meta Graph v21 -> v22 WhatsApp Checklist | — | **Included** | Migrated + Verified End-to-End |
-| Delivery Mode | Self-Serve GitHub | Instant Offline Download | **100% Async Text + Loom Verification (Zero Calls)** |
+Want automated CI/CD or AI-agent audits across **all 201 rules / 27 providers** (`OpenAI`, `Meta Graph API`, `Anthropic`, `Gemini`, `Google Workspace MCP`, `Stripe`, `Shopify`, `n8n`, `Make`, `AWS Bedrock`, `Azure OpenAI`, etc.) without maintaining local datasets?
 
-## Need Full 27-Provider Coverage, Cloud MCP, or Done-For-You Migration?
+- **Apify Store (Live · Pay-Per-Event Active):** [2027 AI API & SaaS Sunset Auditor Cloud MCP](https://apify.com/jintao/api-sunset-2027-auditor-mcp)
+- **Standby Streamable HTTP `/mcp` Endpoint:** `https://jintao--api-sunset-2027-auditor-mcp.apify.actor/mcp`
+- **Transparent Usage Pricing (No Subscription):** `$0.02` Standard Actor start (not charged on Standby `/mcp` calls), `$0.01` per `audit_2027_api_sunsets` scan, `$0.005` per `lookup_api_deprecation` or `list_upcoming_sunsets` lookup. Invalid inputs never charged.
 
-- **Try the Zero-Upload Browser Scanner & Full 201-Rule Offline Pack ($29):** [2027 AI API & SaaS Sunset Migration Pack on itch.io](https://jintaoauto.itch.io/api-sunset-2027-migration-pack)
-- **Automated CI / AI Agent Checks (Apify MCP):** [Jintao Apify Cloud MCP Tools](https://apify.com/Jintao)
-- **Want Us to Audit & Migrate Up to 10 n8n Workflows in 48h ($249 Flat, 0% Escrow Fee, Zero Meetings):** [n8n 2027 API Sunset & Webhook Rescue Sprint on Contra](https://contra.com/s/E2NXgvQ3-n8n-2027-api-sunset-and-webhook-rescue-sprint-48h-async?r=w_wa_m1lqs6cs)
+### Connect in Cursor (`.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "api-sunset-2027-auditor": {
+      "url": "https://jintao--api-sunset-2027-auditor-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_APIFY_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+### Connect in n8n (`MCP Client Tool` Node)
+
+1. Set **Endpoint** to `https://jintao--api-sunset-2027-auditor-mcp.apify.actor/mcp`.
+2. Add **Header Auth**: `Authorization: Bearer <YOUR_APIFY_TOKEN>`.
+3. Call `audit_2027_api_sunsets` weekly with your exported workflow JSON, model list, or public GitHub repo URL to alert Slack/Email before Jan–Feb 2027 breaking cutoffs.
+
+## Free Open-Source Edition vs. Cloud MCP vs. Offline Pack & Managed Rescue
+
+| Capability | Free Open-Source Repo (Here) | Cloud MCP on Apify (`$0.005–$0.01`/call) | Full Offline Pack (`$29` One-Time) | Done-For-You 48h Rescue (`$249` Flat) |
+| :--- | :---: | :---: | :---: | :---: |
+| n8n Self-Auditor & Webhook DLQ JSONs | Included (MIT) | — | Included | Installed & Tested on Your Workflows |
+| Sunset & Pricing Rules Coverage | Top 40 Sample Rules | **Full 201 Rules / 27 Providers** | **Full 201 Rules / 27 Providers (JSON/CSV/SQLite)** | Full Multi-Vendor Audit |
+| AI Agent / CI Automation (`/mcp`) | — | **Standby Streamable HTTP `/mcp` + GitHub Repo Scan** | Offline Browser Scanner + Python CLI Auto-Patch | Executed for Up to 10 Production Workflows |
+| Meta Graph v21 -> v22 WhatsApp Checklist | — | Returned in Findings | **Included** | Migrated + Verified End-to-End |
+| Delivery Mode | Self-Serve GitHub | Instant Cloud API/MCP | Instant Offline Download | **100% Async Text + Demo Verification (Zero Calls)** |
+
+## Links & Next Steps
+
+- **Run Live Cloud MCP / Apify Actor (`$0.005–$0.01` Pay-Per-Event):** [https://apify.com/jintao/api-sunset-2027-auditor-mcp](https://apify.com/jintao/api-sunset-2027-auditor-mcp)
+- **Try the Zero-Upload Browser Scanner & Full 201-Rule Offline Pack (`$29` One-Time):** [2027 AI API & SaaS Sunset Migration Pack on itch.io](https://jintaoauto.itch.io/api-sunset-2027-migration-pack)
+- **Want Us to Audit & Migrate Up to 10 n8n Workflows in 48h (`$249` Flat, 0% Escrow Fee, Zero Meetings):** [n8n 2027 API Sunset & Webhook Rescue Sprint on Contra](https://contra.com/s/E2NXgvQ3-n8n-2027-api-sunset-and-webhook-rescue-sprint-48h-async?r=w_wa_m1lqs6cs)
