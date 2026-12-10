@@ -1,6 +1,14 @@
 # n8n 2027 API Sunset Self-Auditor & Persist-First Webhook DLQ (Free Open-Source Templates)
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![MCP Server](https://img.shields.io/badge/MCP-Streamable%20HTTP-blue.svg)](https://apify.com/jintao/api-sunset-2027-auditor-mcp)
+[![Apify Store](https://img.shields.io/badge/Apify%20Store-Try%20Pre--Filled%20Demo-00A88F.svg)](https://apify.com/jintao/api-sunset-2027-auditor-mcp)
+[![Pricing](https://img.shields.io/badge/Pricing-%240.005%E2%80%93%240.01%2Fcall%20PPE-orange.svg)](https://apify.com/jintao/api-sunset-2027-auditor-mcp)
+[![itch.io Offline Pack](https://img.shields.io/badge/Offline%20Pack-201%20Rules%20%2429-FA5C5C.svg)](https://jintaoauto.itch.io/api-sunset-2027-migration-pack)
+
 Two drop-in, zero-upload n8n workflow templates + a 40-rule sample deprecation dataset built for teams preparing production automations before the **Jan–Feb 2027 OpenAI, Meta Graph API v21.0, and Google Workspace MCP shutdown wave**.
+
+> **1-Click Pre-Filled Cloud Tryout (Zero Setup):** Click **[Try for Free on Apify Store](https://apify.com/jintao/api-sunset-2027-auditor-mcp)** and hit **Start** — a pre-filled sample payload scans all 201 rules across 27 providers in ~3 seconds. Pay-Per-Event only (`$0.005–$0.01/call`, no monthly subscription).
 
 ## What Is Included (100% Free, MIT Licensed)
 
