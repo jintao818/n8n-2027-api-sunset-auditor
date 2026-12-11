@@ -1,0 +1,404 @@
+{
+  "name": "Weekly 2027 AI & Meta API Sunset Auditor (OpenAI, Anthropic, Meta Graph & n8n)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 2027 AI & SaaS API Sunset Auditor\n\nAutomatically scans your n8n workflows for deprecated 2027 endpoints (`gpt-4o`, `tts-1`, `whisper-1`, `claude-opus-4-5`, Meta Graph `v21.0`, legacy n8n nodes) before production breaks.\n\n### Quick Setup (2 min)\n1. Click **Execute Workflow** right away to test using built-in sample workflow JSON.\n2. For live scanning, switch `audit_mode` to `n8n_api` and configure your n8n API URL + header credential.\n3. Enable the final Slack/Webhook node to receive weekly alerts.\n\n*Optional:* For 201 verified entries across 27 providers, connect the read-only Apify MCP (`apify.com/jintao/api-sunset-2027-auditor-mcp`).",
+        "height": 420,
+        "width": 360,
+        "color": 5
+      },
+      "id": "note-overview-1",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Trigger & Scan Configuration\nRun manually for instant testing or on a weekly schedule. Uses safe synthetic workflow JSON by default so first-time runs succeed without credentials.",
+        "height": 140,
+        "width": 500,
+        "color": 7
+      },
+      "id": "note-sec1-1",
+      "name": "Sticky Note - Trigger & Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Load Workflows (Live API or Sample JSON)\nRoutes between fetching active workflows from your n8n REST API or parsing pasted/sample workflow JSON for zero-credential local testing.",
+        "height": 140,
+        "width": 520,
+        "color": 7
+      },
+      "id": "note-sec2-1",
+      "name": "Sticky Note - Load Workflows",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Detect Sunset Risks & Filter Alerts\nMatches every node against verified Q1 2027 shutdown dates, builds a prioritized Markdown report, and only fires alerts when risks exist.",
+        "height": 140,
+        "width": 500,
+        "color": 7
+      },
+      "id": "note-sec3-1",
+      "name": "Sticky Note - Scan & Filter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Required Before Enabling Alerts\nReplace the placeholder webhook URL (or set `OPS_ALERT_WEBHOOK_URL`) and enable this node before activating scheduled production runs.",
+        "height": 140,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-warn-1",
+      "name": "Sticky Note - Alert Setup Warning",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "wf1-manual-trigger",
+      "name": "Run Audit Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "wf1-weekly-trigger",
+      "name": "Run Weekly Monday 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-mode",
+              "name": "audit_mode",
+              "value": "sample_json",
+              "type": "string"
+            },
+            {
+              "id": "cfg-url",
+              "name": "n8n_base_url",
+              "value": "https://your-n8n-instance.example.com",
+              "type": "string"
+            },
+            {
+              "id": "cfg-sample",
+              "name": "sample_workflow_json",
+              "value": "{\"name\":\"Demo Production Bot\",\"active\":true,\"nodes\":[{\"name\":\"Voice Reply\",\"type\":\"@n8n/n8n-nodes-langchain.openAi\",\"typeVersion\":1,\"parameters\":{\"model\":\"tts-1-hd\"}},{\"name\":\"Chat Agent\",\"type\":\"@n8n/n8n-nodes-langchain.lmChatOpenAi\",\"typeVersion\":1,\"parameters\":{\"model\":\"gpt-4o-2024-08-06\"}},{\"name\":\"WhatsApp Notify\",\"type\":\"n8n-nodes-base.httpRequest\",\"typeVersion\":4.2,\"parameters\":{\"url\":\"https://graph.facebook.com/v21.0/12345/messages\"}}]}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf1-config",
+      "name": "Set Audit Mode & Sample Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-api",
+              "leftValue": "={{ $json.audit_mode }}",
+              "rightValue": "n8n_api",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf1-mode-if",
+      "name": "Fetch From Live n8n API?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.n8n_base_url }}/api/v1/workflows?limit=250",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-API-KEY",
+              "value": "={{ $env.N8N_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf1-fetch-api",
+      "name": "Fetch Workflows via n8n REST API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.sample_workflow_json || '';\nif (!raw.trim()) {\n  throw new Error('Provide sample_workflow_json or switch audit_mode to n8n_api.');\n}\nconst parsed = JSON.parse(raw);\nconst list = Array.isArray(parsed) ? parsed : [parsed];\nreturn [{ json: { data: list } }];"
+      },
+      "id": "wf1-parse-sample",
+      "name": "Parse Sample or Pasted Workflow JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deterministic 2027 AI & Meta API Sunset Scanner\nconst RULES = [\n  { id: 'OAI-TTS', cutoff: '2027-01-06', severity: 'CRITICAL', re: /(?<![A-Za-z0-9_.-])(tts-1-hd|tts-1|gpt-4o-mini-tts)(?![A-Za-z0-9_.-])/g, target: 'gpt-realtime-2.1-mini or ElevenLabs REST' },\n  { id: 'OAI-4O', cutoff: '2027-01-14', severity: 'CRITICAL', re: /(?<![A-Za-z0-9_.-])(gpt-4o-2024-\\d{2}-\\d{2}|gpt-4o-mini-2024-\\d{2}-\\d{2}|gpt-4o-mini|gpt-4o|gpt-4\\.1-mini|gpt-4\\.1)(?![A-Za-z0-9_.-])/g, target: 'gpt-5 / gpt-5-mini / gpt-5-nano' },\n  { id: 'OAI-RT', cutoff: '2027-01-20', severity: 'CRITICAL', re: /(?<![A-Za-z0-9_.-])(gpt-realtime|gpt-4o-realtime-preview|gpt-audio|gpt-4o-audio-preview)(?![A-Za-z0-9_.-])/g, target: 'gpt-realtime-2.1-mini (Realtime v2)' },\n  { id: 'META-V21', cutoff: '2027-01-21', severity: 'CRITICAL', re: /graph\\.facebook\\.com\\/v(18|19|20|21)\\.0/g, target: 'graph.facebook.com/v22.0 or v23.0' },\n  { id: 'ANT-OPUS45', cutoff: '2027-01-22', severity: 'CRITICAL', re: /(?<![A-Za-z0-9_.-])(claude-opus-4-5-20251101|claude-opus-4-5|claude-sonnet-4-5-20250929|claude-3-5-sonnet-\\d{8})(?![A-Za-z0-9_.-])/g, target: 'claude-opus-4-6 / claude-sonnet-4-6' },\n  { id: 'OAI-STT', cutoff: '2027-02-26', severity: 'CRITICAL', re: /(?<![A-Za-z0-9_.-])(whisper-1|gpt-4o-transcribe-diarize|gpt-4o-mini-transcribe|gpt-4o-transcribe)(?![A-Za-z0-9_.-])/g, target: 'gpt-transcribe or Groq whisper-large-v3-turbo' },\n  { id: 'GWS-POLL', cutoff: '2027-02-01', severity: 'WARNING', re: /n8n-nodes-base\\.(gmailTrigger|googleDriveTrigger|googleCalendarTrigger|googleSheetsTrigger)/g, target: 'Switch to Push Webhooks or >=15m interval (5,000/day MCP cap)' },\n  { id: 'N8N-LEGACY', cutoff: 'LEGACY', severity: 'WARNING', re: /\"n8n-nodes-base\\.(openAi|function|functionItem)\"/g, target: 'Upgrade to @n8n/n8n-nodes-langchain.openAi or Code node v2' }\n];\n\nconst payload = $input.first().json;\nconst workflows = Array.isArray(payload.data) ? payload.data : (Array.isArray(payload) ? payload : [payload]);\n\nconst findings = [];\nfor (const wf of workflows) {\n  if (!wf || !Array.isArray(wf.nodes)) continue;\n  const wfName = wf.name || wf.id || 'Unnamed Workflow';\n  for (const node of wf.nodes) {\n    const blob = JSON.stringify({ type: node.type, typeVersion: node.typeVersion, parameters: node.parameters || {} });\n    for (const rule of RULES) {\n      rule.re.lastIndex = 0;\n      const m = rule.re.exec(blob);\n      if (m) {\n        findings.push({\n          workflow_name: wfName,\n          workflow_active: Boolean(wf.active),\n          node_name: node.name || 'Unnamed Node',\n          rule_id: rule.id,\n          severity: rule.severity,\n          cutoff_date: rule.cutoff,\n          detected: m[0],\n          recommended_target: rule.target\n        });\n      }\n    }\n  }\n}\n\nfindings.sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date));\nconst criticalCount = findings.filter(f => f.severity === 'CRITICAL').length;\nconst lines = [\n  `# 2027 API Sunset Audit (${workflows.length} workflow(s) scanned)`,\n  `- Critical Q1 2027 Shutdowns: **${criticalCount}**`,\n  `- Total Alerts: **${findings.length}**`,\n  ''\n];\nfor (const f of findings) {\n  lines.push(`- [${f.severity} | ${f.cutoff_date}] **${f.workflow_name}** -> \\`${f.node_name}\\`: \\`${f.detected}\\` => migrate to \\`${f.recommended_target}\\``);\n}\nif (!findings.length) lines.push('All scanned workflows passed Q1 2027 sunset checks.');\n\nreturn [{\n  json: {\n    scanned_workflows: workflows.length,\n    critical_count: criticalCount,\n    total_findings: findings.length,\n    has_findings: findings.length > 0,\n    markdown_report: lines.join('\\n'),\n    findings\n  }\n}];"
+      },
+      "id": "wf1-scan",
+      "name": "Scan Nodes Against 2027 Sunset Rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-findings",
+              "leftValue": "={{ $json.has_findings }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf1-filter-if",
+      "name": "Only Alert When Risks Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPS_ALERT_WEBHOOK_URL || 'https://hooks.slack.com/services/REPLACE/WITH/WEBHOOK' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": {{ JSON.stringify($json.markdown_report) }}}",
+        "options": {}
+      },
+      "id": "wf1-alert",
+      "name": "Post Sunset Report to Ops Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        340
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Run Audit Manually": {
+      "main": [
+        [
+          {
+            "node": "Set Audit Mode & Sample Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Weekly Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "Set Audit Mode & Sample Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Audit Mode & Sample Input": {
+      "main": [
+        [
+          {
+            "node": "Fetch From Live n8n API?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch From Live n8n API?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Workflows via n8n REST API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Sample or Pasted Workflow JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Workflows via n8n REST API": {
+      "main": [
+        [
+          {
+            "node": "Scan Nodes Against 2027 Sunset Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Sample or Pasted Workflow JSON": {
+      "main": [
+        [
+          {
+            "node": "Scan Nodes Against 2027 Sunset Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Nodes Against 2027 Sunset Rules": {
+      "main": [
+        [
+          {
+            "node": "Only Alert When Risks Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Alert When Risks Found?": {
+      "main": [
+        [
+          {
+            "node": "Post Sunset Report to Ops Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "api-sunset"
+    },
+    {
+      "name": "monitoring"
+    },
+    {
+      "name": "devops"
+    }
+  ]
+}
