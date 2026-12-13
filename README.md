@@ -10,6 +10,15 @@ Two drop-in, zero-upload n8n workflow templates + a 40-rule sample deprecation d
 
 > **1-Click Pre-Filled Cloud Tryout (Zero Setup):** Click **[Try for Free on Apify Store](https://apify.com/jintao/api-sunset-2027-auditor-mcp)** and hit **Start** — a pre-filled sample payload scans all 201 rules across 27 providers in ~3 seconds. Pay-Per-Event only (`$0.005–$0.01/call`, no monthly subscription).
 
+
+## Zero-Config 1-Click Cloud Demo & Fast-Track Upgrade Ladder
+
+| Option | Setup Time | What You Get | Cost | Direct Link |
+| :--- | :---: | :--- | :---: | :--- |
+| **1-Click Cloud Demo (Apify Store)** | **0 sec (Pre-filled)** | Field #1 pre-filled with 4 live 2027 sunsetting APIs (`gpt-4o`, `whisper-1`, `tts-1`, `graph.facebook.com/v21.0`) — just click **Start** | **~$0.03/run** (covered ~160x by Apify's free `$5/mo` credit) | [Run 1-Click Demo on Apify](https://apify.com/jintao/api-sunset-2027-auditor-mcp?utm_source=github&utm_medium=readme&utm_campaign=zero_config_sync) |
+| **Offline Pro Migration Pack + Browser Scanner** | **60 sec (Zero Upload)** | Free in-browser local scanner + full **201-rule 2027 DB**, auto-patch diff CLI, n8n/Make migration playbooks | **$29 one-time** | [Open Scanner & $29 Pack on itch.io](https://jintaoauto.itch.io/api-sunset-2027-migration-pack?utm_source=github&utm_medium=readme&utm_campaign=zero_config_sync) |
+| **Done-For-You 48h Async Migration** | **Zero calls** | Full workflow diffing, replacement model patching & regression test report delivered via Contra escrow | **$249 fixed** | [Book 48h Async Migration on Contra](https://contra.com/w/w_wa_m1lqs6cs?utm_source=github&utm_medium=readme&utm_campaign=zero_config_sync) |
+
 ## What Is Included (100% Free, MIT Licensed)
 
 1. **`workflows/n8n_2027_sunset_self_auditor_free.json`**
