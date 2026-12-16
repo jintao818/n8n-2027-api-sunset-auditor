@@ -3,6 +3,8 @@
 > **Diagnostic-First Positioning (Free Scanner -> Paid Complete Remediation):** This open-source repository and the 1-click Apify preview diagnose and flag your 2027 API sunset risks in seconds. For complete production remediation — **full 201-rule offline DB, automated batch patch-diff CLI, n8n/Make migration playbooks ($29)**, or **48h Done-For-You async migration ($149–$249, zero calls)** — upgrade via [itch.io ($29 Pro Pack)](https://jintaoauto.itch.io/api-sunset-2027-migration-pack?utm_source=github&utm_medium=readme&utm_campaign=diagnostic_paywall) or [Contra ($149–$249 Async)](https://contra.com/w/w_wa_m1lqs6cs?utm_source=github&utm_medium=readme&utm_campaign=diagnostic_paywall).
 
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-jintao818-n8n-2027-api-sunset-auditor-2e0ea764/badge.svg)](https://www.tensorblock.co/mcp/servers/github-jintao818-n8n-2027-api-sunset-auditor-2e0ea764)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![MCP Server](https://img.shields.io/badge/MCP-Streamable%20HTTP-blue.svg)](https://apify.com/jintao/api-sunset-2027-auditor-mcp)
 [![Apify Store](https://img.shields.io/badge/Apify%20Store-Try%20Pre--Filled%20Demo-00A88F.svg)](https://apify.com/jintao/api-sunset-2027-auditor-mcp)
